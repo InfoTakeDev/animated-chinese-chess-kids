@@ -2,429 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Little Generals — Animated Chinese Chess for Kids</title>
-  <meta name="description" content="Play animated Chinese Chess (Xiangqi) designed for kids with cute icons, playful animations, hints, undo, sound effects, and a friendly robot opponent." />
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta name="description" content="Play animated Chinese Chess (Xiangqi) designed for kids with cute icons, playful animations, hints and sound effects, for two players sharing a tablet." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <meta name="theme-color" content="#e7c391" />
+  <script src="vendor/tailwindcss.min.js"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
       padding: 0;
-      min-height: 100vh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    /* Warm storybook wooden board */
-    .board-frame {
-      position: relative;
-      background: linear-gradient(155deg, #c98a4a 0%, #9f602a 55%, #7c451b 100%);
-      border-radius: 22px;
-      padding: clamp(8px, 2vw, 18px);
-      box-shadow:
-        0 18px 40px rgba(32, 16, 4, 0.34),
-        0 4px 10px rgba(32, 16, 4, 0.22),
-        inset 0 2px 3px rgba(255, 228, 185, 0.45),
-        inset 0 -4px 8px rgba(55, 24, 5, 0.45);
-      border: 2px solid #5e3112;
-    }
-
-    .board-surface {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 9 / 10;
-      border-radius: 12px;
-      overflow: hidden;
-      background:
-        radial-gradient(circle at 20% 18%, rgba(255, 248, 222, 0.55), transparent 55%),
-        radial-gradient(circle at 82% 80%, rgba(226, 178, 112, 0.35), transparent 55%),
-        repeating-linear-gradient(
-          92deg,
-          rgba(168, 115, 56, 0.045) 0px,
-          rgba(168, 115, 56, 0.045) 2px,
-          transparent 2px,
-          transparent 14px
-        ),
-        linear-gradient(180deg, #f8e5bf 0%, #f2d59e 44%, #d7ecfa 45%, #c5e3f6 55%, #f2d59e 56%, #edd096 100%);
-      box-shadow:
-        inset 0 2px 10px rgba(84, 45, 12, 0.32),
-        0 0 0 1.5px rgba(84, 45, 12, 0.4);
-    }
-
-    /* Animated river shimmer */
-    .river-water {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 45%;
-      height: 10%;
-      background:
-        linear-gradient(180deg, rgba(114, 184, 224, 0.38) 0%, rgba(160, 218, 245, 0.25) 50%, rgba(114, 184, 224, 0.38) 100%);
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    .river-wave {
-      position: absolute;
-      width: 200%;
-      height: 100%;
-      background-image: repeating-radial-gradient(
-        ellipse 42px 10px at 50% 50%,
-        rgba(255, 255, 255, 0.38) 0px,
-        rgba(255, 255, 255, 0.0) 65%
-      );
-      background-size: 96px 28px;
-      animation: driftWater 14s linear infinite;
-      opacity: 0.7;
-    }
-
-    .river-wave.slow {
-      top: 12%;
-      animation: driftWaterReverse 20s linear infinite;
-      opacity: 0.45;
-    }
-
-    @keyframes driftWater {
-      from { transform: translateX(0); }
-      to { transform: translateX(-50%); }
-    }
-    @keyframes driftWaterReverse {
-      from { transform: translateX(-50%); }
-      to { transform: translateX(0); }
-    }
-
-    /* Floating lotus blossoms inside river */
-    .lotus-float {
-      position: absolute;
-      font-size: clamp(10px, 2.2vw, 18px);
-      opacity: 0.75;
-      pointer-events: none;
-      animation: lotusBob 5s ease-in-out infinite;
-    }
-    @keyframes lotusBob {
-      0%, 100% { transform: translateY(0px) rotate(-4deg); }
-      50% { transform: translateY(-3px) rotate(5deg); }
-    }
-
-    .board-grid-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
-    .board-hit-layer,
-    .board-piece-layer,
-    .board-fx-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    .board-fx-layer {
-      pointer-events: none;
-      z-index: 40;
-      overflow: visible;
-    }
-
-    .board-piece-layer {
-      pointer-events: none;
-      z-index: 20;
-    }
-
-    .board-hit-layer {
-      z-index: 30;
-    }
-
-    /* Clickable intersection spot */
-    .cell-btn {
-      position: absolute;
-      width: 11.111%;
-      height: 10%;
-      transform: translate(-50%, -50%);
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      outline: none;
-    }
-
-    .cell-btn:focus-visible .move-dot,
-    .cell-btn:focus-visible .capture-ring {
-      box-shadow: 0 0 0 4px rgba(255, 214, 70, 0.9);
-    }
-
-    .move-dot {
-      width: 32%;
-      height: 32%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #7bf28c, #18a84a);
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(17, 114, 52, 0.55);
-      animation: dotPulse 1.3s ease-in-out infinite;
-    }
-
-    .capture-ring {
-      width: 90%;
-      height: 90%;
-      border-radius: 50%;
-      border: 3.5px dashed #ef4444;
-      background: rgba(239, 68, 68, 0.16);
-      box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
-      animation: ringSpin 4.5s linear infinite;
-    }
-
-    .hint-ring {
-      position: absolute;
-      width: 96%;
-      height: 96%;
-      border-radius: 50%;
-      border: 4px solid #facc15;
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), inset 0 0 12px rgba(250, 204, 21, 0.45);
-      animation: hintPulse 0.9s ease-in-out infinite alternate;
-      pointer-events: none;
-    }
-
-    .last-move-marker {
-      position: absolute;
-      width: 88%;
-      height: 88%;
-      border-radius: 50%;
-      border: 2.5px solid rgba(250, 204, 21, 0.8);
-      background: rgba(250, 204, 21, 0.18);
-      pointer-events: none;
-      transform: translate(-50%, -50%);
-      z-index: 12;
-    }
-
-    .check-halo {
-      position: absolute;
-      width: 11.5%;
-      height: 10.5%;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(239, 68, 68, 0.55) 0%, rgba(239, 68, 68, 0) 72%);
-      animation: checkPulse 0.8s ease-in-out infinite alternate;
-      pointer-events: none;
-      z-index: 14;
-    }
-
-    @keyframes dotPulse {
-      0%, 100% { transform: scale(0.9); }
-      50% { transform: scale(1.18); }
-    }
-    @keyframes ringSpin {
-      from { transform: rotate(0deg) scale(0.95); }
-      to { transform: rotate(360deg) scale(0.95); }
-    }
-    @keyframes hintPulse {
-      from { transform: scale(0.9); opacity: 0.7; }
-      to { transform: scale(1.08); opacity: 1; }
-    }
-    @keyframes checkPulse {
-      from { transform: translate(-50%, -50%) scale(0.95); opacity: 0.65; }
-      to { transform: translate(-50%, -50%) scale(1.38); opacity: 1; }
-    }
-
-    /* Carved wooden chess piece token */
-    .piece-wrap {
-      position: absolute;
-      width: 10.1%;
-      height: 9.1%;
-      transform: translate(-50%, -50%);
-      transition: left 0.34s cubic-bezier(0.22, 1.08, 0.36, 1), top 0.34s cubic-bezier(0.22, 1.08, 0.36, 1);
-      will-change: left, top, transform;
-      z-index: 20;
-    }
-
-    .piece-wrap.dragging-arc {
-      z-index: 38;
-      transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), top 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .piece-disc {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
+    /* Tablet layout: a player panel at each end, the board fills the rest */
+    #app {
+      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background:
-        radial-gradient(circle at 34% 26%, #fffdf6 0%, #f9ecd1 56%, #e7cfa0 100%);
-      box-shadow:
-        0 4px 0 #b88b52,
-        0 6px 10px rgba(40, 20, 4, 0.36),
-        inset 0 2px 3px rgba(255, 255, 255, 0.9),
-        inset 0 -2px 3px rgba(130, 82, 32, 0.25);
-      border: 2px solid #c69a5c;
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      gap: 6px;
+      padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom));
     }
-
-    .piece-inner-ring {
-      position: absolute;
-      inset: 7%;
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    .piece-red .piece-inner-ring {
-      border: 1.8px solid rgba(196, 38, 38, 0.62);
-    }
-    .piece-black .piece-inner-ring {
-      border: 1.8px solid rgba(25, 76, 122, 0.62);
-    }
-
-    .piece-red .piece-disc {
-      color: #b91c1c;
-    }
-    .piece-black .piece-disc {
-      color: #164e7a;
-    }
-
-    .piece-wrap.is-selected {
-      z-index: 35;
-    }
-    .piece-wrap.is-selected .piece-disc {
-      transform: translateY(-7px) scale(1.1);
-      box-shadow:
-        0 9px 0 #b88b52,
-        0 14px 20px rgba(245, 158, 11, 0.55),
-        0 0 0 3.5px #facc15,
-        inset 0 2px 4px rgba(255, 255, 255, 0.95);
-      animation: selectedBob 1.1s ease-in-out infinite;
-    }
-
-    @keyframes selectedBob {
-      0%, 100% { transform: translateY(-6px) scale(1.09); }
-      50% { transform: translateY(-10px) scale(1.12); }
-    }
-
-    .piece-hop .piece-disc {
-      animation: hopArc 0.38s cubic-bezier(0.28, 1.1, 0.45, 1);
-    }
-    @keyframes hopArc {
-      0% { transform: translateY(0) scale(1); }
-      45% { transform: translateY(-16px) scale(1.16) rotate(-6deg); }
-      78% { transform: translateY(2px) scale(0.95) rotate(2deg); }
-      100% { transform: translateY(0) scale(1) rotate(0deg); }
-    }
-
-    .piece-land .piece-disc {
-      animation: landSquish 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    @keyframes landSquish {
-      0% { transform: scale(1.14, 0.88); }
-      55% { transform: scale(0.95, 1.07); }
-      100% { transform: scale(1, 1); }
-    }
-
-    .piece-char {
-      font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "Noto Serif TC", "Georgia", serif;
-      font-weight: 900;
-      line-height: 1;
-      transition: font-size 0.2s ease, transform 0.2s ease;
-    }
-
-    .show-labels .piece-char {
-      font-size: clamp(14px, 3.6vw, 24px);
-      transform: translateY(-2px);
-    }
-    .hide-labels .piece-char {
-      font-size: clamp(18px, 4.9vw, 31px);
-      transform: translateY(0);
-    }
-
-    .piece-badge {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      margin-top: 1px;
-      line-height: 1;
-      font-size: clamp(8px, 1.45vw, 10px);
+    .player-panel { flex: none; min-height: 76px; }
+    #panel-black { order: 1; }
+    .board-stage { order: 2; }
+    #panel-red { order: 3; }
+    #app.flipped #panel-red { order: 1; }
+    #app.flipped #panel-black { order: 3; }
+    /* Face to face: the far player reads their side the right way up */
+    body.face #panel-black { transform: rotate(180deg); }
+    body.face .turns-only { display: none; }
+    body.banqi .xiangqi-only { display: none; }
+    body:not(.face) .face-only { display: none; }
+    .upside-down { transform: rotate(180deg); }
+    .panel-btn {
+      min-width: 58px;
+      min-height: 56px;
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: 1.5px solid #c9a06a;
+      background: #fff8ea;
+      color: #4a2a10;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      opacity: 0.92;
-      font-family: ui-rounded, "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+      line-height: 1.2;
     }
-    .hide-labels .piece-badge {
-      display: none;
-    }
+    .panel-btn span { display: block; font-size: 20px; }
+    .panel-btn:disabled { opacity: 0.35; }
+    .coach-tip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-    .piece-svg-icon {
-      position: absolute;
-      top: 10%;
-      right: 12%;
-      width: 24%;
-      height: 24%;
-      opacity: 0.85;
-      pointer-events: none;
+    /* 3D stage */
+    .board-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      border-radius: 22px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #fff4d6 0%, #e7c391 55%, #a97240 100%);
+      box-shadow: 0 8px 20px rgba(32, 16, 4, 0.3), inset 0 0 0 2px #5e3112;
     }
-    .hide-labels .piece-svg-icon {
-      display: none;
-    }
-
-    /* Subtle shake when capturing */
-    .board-shake {
-      animation: boardShake 0.28s ease;
-    }
-    @keyframes boardShake {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-4px, 2px); }
-      45% { transform: translate(4px, -2px); }
-      70% { transform: translate(-2px, 1px); }
-    }
+    #stage-3d { position: absolute; inset: 0; }
+    #board-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 
     /* Floating comic pop text */
     .fx-pop {
       position: absolute;
       font-weight: 900;
-      font-size: clamp(15px, 3.5vw, 24px);
+      font-size: clamp(20px, 5vw, 36px);
       color: #fef08a;
       text-shadow: 0 3px 0 #b45309, 0 5px 12px rgba(0, 0, 0, 0.45);
       transform: translate(-50%, -50%) scale(0.4);
-      animation: popFloat 0.95s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+      animation: popFloat 1.3s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
       white-space: nowrap;
     }
     @keyframes popFloat {
       0% { transform: translate(-50%, -40%) scale(0.4) rotate(-8deg); opacity: 0; }
       22% { transform: translate(-50%, -85%) scale(1.22) rotate(4deg); opacity: 1; }
       100% { transform: translate(-50%, -180%) scale(1) rotate(-2deg); opacity: 0; }
-    }
-
-    /* Star burst particle */
-    .fx-particle {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
-      animation: particleFly 0.72s ease-out forwards;
-    }
-    @keyframes particleFly {
-      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.15) rotate(180deg); opacity: 0; }
-    }
-
-    /* Cannon flying spark */
-    .fx-cannon-ball {
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7b2, #f97316 65%, #dc2626 100%);
-      box-shadow: 0 0 14px #facc15, 0 0 24px #f97316;
-      transform: translate(-50%, -50%);
-      z-index: 45;
     }
 
     /* Check banner toast */
@@ -447,6 +114,9 @@
       z-index: 60;
       white-space: nowrap;
     }
+    body.face .toast-banner.near { top: 68%; }
+    .toast-wrap { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
+    .toast-wrap.upside-down { top: 0; }
     .toast-banner.show {
       animation: bannerPop 1.35s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
     }
@@ -467,12 +137,12 @@
       z-index: 100;
     }
 
-    /* Active turn pill glow */
+    /* Active turn glow */
     .turn-active-red {
-      box-shadow: 0 0 0 2.5px #ef4444, 0 6px 16px rgba(239, 68, 68, 0.25);
+      box-shadow: 0 0 0 3px #ef4444, 0 6px 16px rgba(239, 68, 68, 0.3);
     }
     .turn-active-black {
-      box-shadow: 0 0 0 2.5px #2563eb, 0 6px 16px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 0 0 3px #2563eb, 0 6px 16px rgba(37, 99, 235, 0.3);
     }
 
     /* Modal backdrop */
@@ -485,176 +155,100 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <canvas id="confetti-canvas"></canvas>
 
-  <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3 sm:py-5 space-y-3 sm:space-y-4">
-    <!-- Top Header -->
-    <header class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-red-500 flex items-center justify-center text-white font-black text-xl shadow-md">
-          帥
+  <main id="app">
+    <section id="panel-black" class="player-panel flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] transition-shadow">
+      <span data-avatar class="w-12 h-12 rounded-full bg-sky-100 border-sky-700 text-sky-900 border-[3px] font-black flex items-center justify-center text-2xl shrink-0">將</span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <div data-name class="text-base font-extrabold shrink-0">藍方 Blue</div>
+          <div id="captured-by-black" class="flex flex-wrap gap-0.5 min-w-0"></div>
         </div>
-        <div>
-          <h1 class="text-base sm:text-xl font-extrabold leading-tight tracking-tight">
-            Little Generals <span class="text-xs sm:text-sm font-semibold text-[var(--muted-foreground)]">象棋</span>
-          </h1>
-          <p class="text-xs text-[var(--muted-foreground)]">Animated Chinese Chess for Kids</p>
-        </div>
+        <div id="title-black" class="text-sm font-bold truncate"></div>
+        <div id="tip-black" class="coach-tip text-xs leading-snug text-[var(--muted-foreground)]"></div>
       </div>
+      <button class="panel-btn" data-act="hint" data-color="black"><span>💡</span>提示 Hint</button>
+      <button class="panel-btn" data-act="menu" data-color="black"><span>⚙️</span>選單 Menu</button>
+    </section>
 
-      <!-- Mode & quick toggles -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs font-semibold">
-          <button id="mode-ai" class="px-2.5 py-1 rounded-md transition cursor-pointer" title="Play against friendly panda robot">
-            🐼 vs Panda Bot
-          </button>
-          <button id="mode-pvp" class="px-2.5 py-1 rounded-md transition cursor-pointer" title="Two players on the same screen">
-            👨‍👩‍👧 2 Players
-          </button>
+    <div class="board-stage">
+      <div id="stage-3d" role="application" aria-label="Chinese Chess Board"></div>
+      <div id="board-fx-layer"></div>
+      <div class="toast-wrap"><div class="toast-banner near">將軍! Check!</div></div>
+      <div class="toast-wrap upside-down face-only"><div class="toast-banner near">將軍! Check!</div></div>
+    </div>
+
+    <section id="panel-red" class="player-panel flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] transition-shadow">
+      <span data-avatar class="w-12 h-12 rounded-full bg-red-100 border-red-700 text-red-800 border-[3px] font-black flex items-center justify-center text-2xl shrink-0">帥</span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <div data-name class="text-base font-extrabold shrink-0">紅方 Red</div>
+          <div id="captured-by-red" class="flex flex-wrap gap-0.5 min-w-0"></div>
         </div>
-
-        <button id="btn-guide" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:opacity-90 text-xs font-semibold cursor-pointer">
-          📖 Piece Guide
-        </button>
+        <div id="title-red" class="text-sm font-bold truncate"></div>
+        <div id="tip-red" class="coach-tip text-xs leading-snug text-[var(--muted-foreground)]"></div>
       </div>
-    </header>
+      <button class="panel-btn" data-act="hint" data-color="red"><span>💡</span>提示 Hint</button>
+      <button class="panel-btn" data-act="menu" data-color="red"><span>⚙️</span>選單 Menu</button>
+    </section>
+  </main>
 
-    <!-- Main Layout: Board + Side Panel -->
-    <main class="grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_minmax(240px,1fr)] gap-4 items-start justify-center">
-      <!-- Left: Chess Board Column -->
-      <section class="w-full max-w-[560px] mx-auto space-y-2.5">
-        <!-- Top Player Bar (Blue / Panda) -->
-        <div id="player-bar-black" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] transition-all">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-full bg-sky-100 border-2 border-sky-700 text-sky-900 font-black flex items-center justify-center text-sm shrink-0">將</span>
-            <div class="min-w-0">
-              <div id="black-name" class="text-sm font-bold truncate">Panda Bot (Blue)</div>
-              <div id="black-status" class="text-xs text-[var(--muted-foreground)]">Waiting...</div>
-            </div>
-          </div>
-          <div id="captured-by-black" class="flex flex-wrap justify-end gap-0.5 max-w-[46%] text-xs"></div>
-        </div>
+  <!-- Start: choose the game -->
+  <div id="start-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="w-full max-w-lg rounded-3xl bg-[var(--card)] border-2 border-amber-400 shadow-2xl p-6 space-y-5 text-center">
+      <h1 id="start-title" class="text-2xl font-black">Little Generals 象棋</h1>
+      <p class="text-base font-bold">想玩哪一種？ Choose a game</p>
+      <div class="grid grid-cols-2 gap-4">
+        <button class="panel-btn !py-6 !text-base" data-game="xiangqi"><span class="!text-5xl mb-2">♟️</span>一般象棋<br>Chinese Chess</button>
+        <button class="panel-btn !py-6 !text-base" data-game="banqi"><span class="!text-5xl mb-2">🎁</span>暗棋<br>Dark Chess</button>
+      </div>
+    </div>
+  </div>
 
-        <!-- Animated Board -->
-        <div id="board-frame" class="board-frame show-labels">
-          <div id="board-surface" class="board-surface" role="application" aria-label="Chinese Chess Board">
-            <!-- Animated River -->
-            <div class="river-water" aria-hidden="true">
-              <div class="river-wave"></div>
-              <div class="river-wave slow"></div>
-              <span class="lotus-float" style="left: 6%; top: 18%;">🪷</span>
-              <span class="lotus-float" style="left: 48%; top: 32%; animation-delay: -1.8s;">✨</span>
-              <span class="lotus-float" style="left: 88%; top: 14%; animation-delay: -3.1s;">🪷</span>
-            </div>
-
-            <!-- Grid SVG (lines, palaces, river text, corner ticks) -->
-            <svg id="board-grid-svg" class="board-grid-svg" viewBox="0 0 900 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
-
-            <!-- Last move highlight & check halo -->
-            <div id="board-highlights" class="absolute inset-0 pointer-events-none"></div>
-
-            <!-- Pieces Layer -->
-            <div id="board-piece-layer" class="board-piece-layer"></div>
-
-            <!-- Clickable Hit Targets + Move Dots -->
-            <div id="board-hit-layer" class="board-hit-layer"></div>
-
-            <!-- Particle & Animation FX Layer -->
-            <div id="board-fx-layer" class="board-fx-layer"></div>
-
-            <!-- Check / Event Banner -->
-            <div id="toast-banner" class="toast-banner">將軍! Check!</div>
-          </div>
-        </div>
-
-        <!-- Bottom Player Bar (Red / Kid) -->
-        <div id="player-bar-red" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] transition-all">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-full bg-red-100 border-2 border-red-700 text-red-800 font-black flex items-center justify-center text-sm shrink-0">帥</span>
-            <div class="min-w-0">
-              <div id="red-name" class="text-sm font-bold truncate">Red Team (You)</div>
-              <div id="red-status" class="text-xs text-[var(--muted-foreground)]">Your turn! Tap a piece</div>
-            </div>
-          </div>
-          <div id="captured-by-red" class="flex flex-wrap justify-end gap-0.5 max-w-[46%] text-xs"></div>
-        </div>
-      </section>
-
-      <!-- Right: Kid-Friendly Controls & Coach Card -->
-      <aside class="space-y-3">
-        <!-- Friendly Coach Tip Card -->
-        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
-          <div class="flex items-center gap-2">
-            <span id="coach-avatar" class="text-2xl">🦊</span>
-            <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Chess Buddy Tip</div>
-              <div id="coach-title" class="text-sm font-extrabold">Tap any Red piece to start!</div>
-            </div>
-          </div>
-          <p id="coach-tip" class="text-xs leading-relaxed text-[var(--muted-foreground)]">
-            Green dots show safe steps. Red dashed rings mean you can capture a piece! Your goal is to protect your General (帥) and checkmate theirs (將).
-          </p>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2.5">
-          <div class="grid grid-cols-3 gap-2">
-            <button id="btn-undo" class="px-2 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 disabled:opacity-40 text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed">
-              <span class="text-base">↩️</span>
-              <span>Undo</span>
-            </button>
-            <button id="btn-hint" class="px-2 py-2 rounded-lg border border-amber-400/70 bg-amber-500/15 hover:bg-amber-500/25 text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer">
-              <span class="text-base">💡</span>
-              <span>Hint</span>
-            </button>
-            <button id="btn-new" class="px-2 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer">
-              <span class="text-base">🔄</span>
-              <span>New</span>
-            </button>
-          </div>
-
-          <div class="pt-2 border-t border-[var(--border)] space-y-2 text-xs">
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="font-semibold">🏷️ Kids Labels &amp; Icons</span>
-              <input id="toggle-labels" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
-            </label>
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="font-semibold">🔊 Playful Sound Effects</span>
-              <input id="toggle-sound" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4 cursor-pointer" />
-            </label>
-          </div>
-        </div>
-
-        <!-- Move Counter & Fun Stars -->
-        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 flex items-center justify-between text-xs">
-          <div>
-            <div class="text-[var(--muted-foreground)] font-semibold">Moves Played</div>
-            <div id="move-count" class="text-lg font-black tabular-nums">0</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[var(--muted-foreground)] font-semibold">Captures</div>
-            <div id="capture-count" class="text-lg font-black tabular-nums">0 ⭐</div>
-          </div>
-        </div>
-
-        <!-- Recent Moves (Compact) -->
-        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1.5">
-          <div class="text-xs font-bold text-[var(--muted-foreground)]">Move Story</div>
-          <div id="move-history" class="text-xs space-y-1 max-h-36 overflow-y-auto pr-1 text-[var(--muted-foreground)]">
-            <div class="italic">No moves yet — let's play!</div>
-          </div>
-        </div>
-      </aside>
-    </main>
+  <!-- Menu -->
+  <div id="menu-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-card w-full max-w-md rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="menu-title" class="text-lg font-black">選單 Menu</h2>
+        <button class="panel-btn" data-close>✕</button>
+      </div>
+      <div class="xiangqi-only grid grid-cols-2 gap-2">
+        <button id="mode-face" class="panel-btn !py-3"><span>🆚</span>面對面<br>Face to face</button>
+        <button id="mode-turns" class="panel-btn !py-3"><span>🔁</span>輪流<br>Take turns</button>
+      </div>
+      <div class="space-y-1 text-sm font-semibold">
+        <label class="xiangqi-only flex items-center justify-between py-2"><span>🎥 俯視圖 Top-down</span><input id="toggle-top" type="checkbox" class="w-6 h-6" /></label>
+        <label class="flex items-center justify-between py-2"><span>🏷️ 棋子名牌 Labels</span><input id="toggle-labels" type="checkbox" checked class="w-6 h-6" /></label>
+        <label class="flex items-center justify-between py-2"><span>🔊 音效 Sound</span><input id="toggle-sound" type="checkbox" checked class="w-6 h-6" /></label>
+      </div>
+      <button id="btn-switch" class="panel-btn w-full">🎲 換玩法：一般象棋／暗棋</button>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btn-new" class="panel-btn"><span>🆕</span>新局 New</button>
+        <button id="btn-guide" class="panel-btn"><span>📖</span>棋子說明</button>
+        <button id="btn-fullscreen" class="panel-btn"><span>⛶</span>全螢幕</button>
+      </div>
+      <div class="space-y-1">
+        <div class="text-xs font-bold text-[var(--muted-foreground)]">棋步 Moves: <span id="move-count">0</span></div>
+        <div id="move-history" class="text-xs max-h-28 overflow-y-auto text-[var(--muted-foreground)]"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Illustrated Piece Guide Modal -->
   <div id="guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-    <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+    <div class="modal-card w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
         <div>
           <h2 id="guide-title" class="text-lg font-black">How Every Piece Moves</h2>
           <p class="text-xs text-[var(--muted-foreground)]">Learn Chinese Chess super fast!</p>
         </div>
-        <button id="btn-close-guide" class="w-8 h-8 rounded-full border border-[var(--border)] hover:opacity-80 font-bold cursor-pointer">✕</button>
+        <button class="panel-btn" data-close>✕</button>
+      </div>
+      <div id="banqi-help" class="hidden text-sm space-y-1.5 rounded-xl bg-amber-100 text-amber-950 p-3">
+        <div class="font-black">暗棋怎麼玩 Dark Chess</div>
+        <p>輪到你時：翻一顆棋，或把自己翻開的棋往上下左右走一格。第一顆翻出的顏色就是你的。</p>
+        <p>大小：<strong>帥 &gt; 仕 &gt; 相 &gt; 俥 &gt; 傌 &gt; 兵</strong>，大吃小、同級互吃。兵卒可以吃將帥，將帥不能吃兵卒。</p>
+        <p>炮：走一格；吃子要剛好隔一顆棋跳過去，距離不限，任何棋都能吃。</p>
+        <p>只能吃翻開的棋。對方沒棋可走就贏了；連續 50 步沒翻棋、沒吃子就和棋。</p>
       </div>
       <div id="guide-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
       <div class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)]">
@@ -666,22 +260,26 @@
   <!-- Victory Modal -->
   <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true">
     <div class="w-full max-w-sm rounded-2xl bg-[var(--card)] border-2 border-amber-400 shadow-2xl p-6 text-center space-y-4">
-      <div id="victory-emoji" class="text-6xl">🏆</div>
+      <div class="face-only upside-down text-2xl font-black victory-title"></div>
+      <div class="text-6xl">🏆</div>
       <div class="space-y-1">
-        <h2 id="victory-title" class="text-2xl font-black">Hooray! Red Wins!</h2>
-        <p id="victory-subtitle" class="text-sm text-[var(--muted-foreground)]">Amazing teamwork and clever moves!</p>
+        <h2 class="victory-title text-2xl font-black"></h2>
+        <p id="victory-subtitle" class="text-sm text-[var(--muted-foreground)]"></p>
       </div>
       <div class="flex justify-center gap-3 pt-1">
-        <button id="btn-play-again" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-sm shadow-md hover:opacity-90 cursor-pointer">
-          🎉 Play Again
-        </button>
-        <button id="btn-close-victory" class="px-4 py-2.5 rounded-xl border border-[var(--border)] font-bold text-sm hover:opacity-85 cursor-pointer">
-          Look at Board
-        </button>
+        <button id="btn-play-again" class="panel-btn !px-5">🎉 再玩一次</button>
+        <button id="btn-close-victory" class="panel-btn !px-4">看棋盤</button>
       </div>
     </div>
   </div>
 
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/banqi-rules.js"></script>
+  <script src="js/banqi.js"></script>
   <script>
     // =========================================================================
     // 1. PIECE METADATA (Kid-friendly labels, emojis, mini-SVG icons & tips)
@@ -752,7 +350,11 @@
       }
     };
 
-    const FUN_POPS = ['Boom! 💥', 'Zap! ✨', 'Gotcha! 🌟', 'Nice! 🎉', 'Whoa! 🚀', 'Super! ⭐'];
+    let stage = null;   // 3D scene (js/scene3d.js)
+    let anim = null;    // choreography (js/animations.js)
+    let gameType = 'xiangqi'; // 'xiangqi' 一般象棋 | 'banqi' 暗棋
+    let banqiGame = null;
+    let generation = 0; // bumps on new game so stale animations are ignored
 
     // =========================================================================
     // 2. SOUND ENGINE (Web Audio synthesized playful sounds, no external files)
@@ -799,8 +401,17 @@
         playTone(760, 420, 0.05, 'sine', 0.07, 0.01);
       },
       horse() {
-        playTone(340, 480, 0.07, 'triangle', 0.12);
-        playTone(460, 320, 0.08, 'triangle', 0.11, 0.08);
+        [0, 0.13, 0.26, 0.39].forEach((d, i) => playTone(i % 2 ? 460 : 340, 300, 0.07, 'triangle', 0.12, d));
+      },
+      // Each piece type announces itself differently as it sets off
+      depart(type) {
+        if (type === 'G') [660, 880, 990].forEach((n, i) => playTone(n, n, 0.16, 'sine', 0.09, i * 0.08));
+        else if (type === 'A') playTone(500, 900, 0.22, 'sine', 0.1);
+        else if (type === 'E') [0, 0.22, 0.44].forEach(d => playTone(130, 60, 0.14, 'triangle', 0.2, d));
+        else if (type === 'H') this.horse();
+        else if (type === 'R') playTone(90, 260, 0.45, 'sawtooth', 0.07);
+        else if (type === 'C') playTone(160, 80, 0.2, 'square', 0.06);
+        else [0, 0.15, 0.3].forEach(d => playTone(300, 220, 0.06, 'triangle', 0.12, d));
       },
       capture() {
         playTone(260, 90, 0.18, 'sawtooth', 0.11);
@@ -818,7 +429,6 @@
         const notes = [523, 659, 784, 1046];
         notes.forEach((n, i) => playTone(n, n, 0.22, 'triangle', 0.15, i * 0.12));
       },
-      undo() { playTone(440, 300, 0.1, 'sine', 0.1); }
     };
 
     // =========================================================================
@@ -831,17 +441,14 @@
     let turn = 'red';
     let selectedPos = null; // { r, c }
     let validMoves = [];    // [{ r, c, capture }]
-    let history = [];       // snapshots for undo
     let moveStory = [];
     let capturedByRed = [];
     let capturedByBlack = [];
     let lastMove = null;    // { fromR, fromC, toR, toC }
     let hintMove = null;    // { fromR, fromC, toR, toC }
-    let gameMode = 'ai';    // 'ai' | 'pvp'
+    let playStyle = 'face'; // 'face' (opposite sides) | 'turns' (same side / pass it over)
     let gameOver = false;
     let animating = false;
-    let showLabels = true;
-    let aiTimer = null;
 
     function createInitialSetup() {
       const b = Array.from({ length: 10 }, () => Array(9).fill(null));
@@ -1060,7 +667,7 @@
       return all;
     }
 
-    // Simple friendly AI (Easy-Medium, smart enough to capture, avoid obvious hangs, yet fun for kids)
+    // Move scoring, used by the 💡 Hint button
     function evaluateBoard(b, color) {
       let score = 0;
       for (let r = 0; r < 10; r++) {
@@ -1083,7 +690,7 @@
       return score;
     }
 
-    function pickBestMove(color, kidFriendlyRandomness = true) {
+    function pickBestMove(color) {
       const moves = getAllLegalMoves(board, color);
       if (moves.length === 0) return null;
 
@@ -1103,8 +710,8 @@
         const canRecap = enemyReplies.some(em => em.toR === m.toR && em.toC === m.toC);
         if (canRecap) s -= PIECE_INFO[m.piece.type].value * 0.45;
 
-        // Add playful randomness so kids can win and games feel fresh
-        s += Math.random() * (kidFriendlyRandomness ? 22 : 6);
+        // A little randomness so hints don't always repeat
+        s += Math.random() * 6;
         return { move: m, score: s };
       });
 
@@ -1113,208 +720,68 @@
     }
 
     // =========================================================================
-    // 4. SVG BOARD GRID DRAWING
+    // 4. RENDERING (3D stage) & UI
     // =========================================================================
-    function posToPct(r, c) {
-      return {
-        x: ((c + 0.5) / 9) * 100,
-        y: ((r + 0.5) / 10) * 100
-      };
-    }
-
-    function drawBoardGrid() {
-      const svg = document.getElementById('board-grid-svg');
-      const px = c => (c + 0.5) * 100;
-      const py = r => (r + 0.5) * 100;
-      const stroke = '#5a3214';
-      const parts = [];
-
-      // Outer border
-      parts.push(`<rect x="${px(0) - 8}" y="${py(0) - 8}" width="${px(8) - px(0) + 16}" height="${py(9) - py(0) + 16}" fill="none" stroke="${stroke}" stroke-width="5" rx="6"/>`);
-      parts.push(`<rect x="${px(0)}" y="${py(0)}" width="${px(8) - px(0)}" height="${py(9) - py(0)}" fill="none" stroke="${stroke}" stroke-width="2.5"/>`);
-
-      // Horizontal lines
-      for (let r = 1; r <= 8; r++) {
-        parts.push(`<line x1="${px(0)}" y1="${py(r)}" x2="${px(8)}" y2="${py(r)}" stroke="${stroke}" stroke-width="2"/>`);
-      }
-
-      // Vertical lines (split at river for cols 1..7)
-      for (let c = 1; c <= 7; c++) {
-        parts.push(`<line x1="${px(c)}" y1="${py(0)}" x2="${px(c)}" y2="${py(4)}" stroke="${stroke}" stroke-width="2"/>`);
-        parts.push(`<line x1="${px(c)}" y1="${py(5)}" x2="${px(c)}" y2="${py(9)}" stroke="${stroke}" stroke-width="2"/>`);
-      }
-
-      // Palace diagonals
-      parts.push(`<line x1="${px(3)}" y1="${py(0)}" x2="${px(5)}" y2="${py(2)}" stroke="${stroke}" stroke-width="2" stroke-dasharray="10 6"/>`);
-      parts.push(`<line x1="${px(5)}" y1="${py(0)}" x2="${px(3)}" y2="${py(2)}" stroke="${stroke}" stroke-width="2" stroke-dasharray="10 6"/>`);
-      parts.push(`<line x1="${px(3)}" y1="${py(7)}" x2="${px(5)}" y2="${py(9)}" stroke="${stroke}" stroke-width="2" stroke-dasharray="10 6"/>`);
-      parts.push(`<line x1="${px(5)}" y1="${py(7)}" x2="${px(3)}" y2="${py(9)}" stroke="${stroke}" stroke-width="2" stroke-dasharray="10 6"/>`);
-
-      // Corner markers for cannon & soldier positions
-      const marks = [
-        [2,1],[2,7],[7,1],[7,7],
-        [3,0],[3,2],[3,4],[3,6],[3,8],
-        [6,0],[6,2],[6,4],[6,6],[6,8]
-      ];
-      marks.forEach(([r, c]) => {
-        const x = px(c), y = py(r), d = 9, len = 14;
-        const corners = [];
-        if (c > 0) corners.push([-1, -1], [-1, 1]);
-        if (c < 8) corners.push([1, -1], [1, 1]);
-        corners.forEach(([sx, sy]) => {
-          parts.push(`<path d="M ${x + sx * d} ${y + sy * (d + len)} L ${x + sx * d} ${y + sy * d} L ${x + sx * (d + len)} ${y + sy * d}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`);
-        });
-      });
-
-      // River characters
-      parts.push(`<text x="250" y="514" text-anchor="middle" font-family="KaiTi, STKaiti, BiauKai, serif" font-size="44" font-weight="900" fill="rgba(26, 74, 118, 0.78)">楚 河</text>`);
-      parts.push(`<text x="650" y="514" text-anchor="middle" font-family="KaiTi, STKaiti, BiauKai, serif" font-size="44" font-weight="900" fill="rgba(166, 36, 36, 0.78)">漢 界</text>`);
-
-      svg.innerHTML = parts.join('');
-    }
-
-    // =========================================================================
-    // 5. RENDERING PIECES, INDICATORS, UI & ANIMATIONS
-    // =========================================================================
-    function renderPieces(justMovedId = null) {
-      const layer = document.getElementById('board-piece-layer');
-      const existingEls = new Map();
-      layer.querySelectorAll('.piece-wrap').forEach(el => existingEls.set(el.dataset.id, el));
-
-      const aliveIds = new Set();
-      for (let r = 0; r < 10; r++) {
-        for (let c = 0; c < 9; c++) {
-          const p = board[r][c];
-          if (!p) continue;
-          const idStr = String(p.id);
-          aliveIds.add(idStr);
-          const pos = posToPct(r, c);
-          const info = PIECE_INFO[p.type];
-          const ch = p.color === 'red' ? info.redChar : info.blackChar;
-          const isSelected = selectedPos && selectedPos.r === r && selectedPos.c === c;
-
-          let el = existingEls.get(idStr);
-          if (!el) {
-            el = document.createElement('div');
-            el.className = `piece-wrap piece-${p.color}`;
-            el.dataset.id = idStr;
-            el.innerHTML = `
-              <div class="piece-disc">
-                <div class="piece-inner-ring"></div>
-                <svg class="piece-svg-icon" viewBox="0 0 24 24" aria-hidden="true">${info.svg}</svg>
-                <span class="piece-char">${ch}</span>
-                <span class="piece-badge">${info.short}</span>
-              </div>
-            `;
-            layer.appendChild(el);
-          }
-
-          el.style.left = `${pos.x}%`;
-          el.style.top = `${pos.y}%`;
-          el.classList.toggle('is-selected', !!isSelected);
-
-          if (justMovedId && p.id === justMovedId) {
-            el.classList.remove('piece-hop', 'piece-land');
-            void el.offsetWidth;
-            el.classList.add(p.type === 'H' ? 'piece-hop' : 'piece-land');
-          }
-        }
-      }
-
-      // Remove captured pieces
-      existingEls.forEach((el, idStr) => {
-        if (!aliveIds.has(idStr)) {
-          el.remove();
-        }
-      });
+    function renderPieces() {
+      stage.sync(board);
     }
 
     function renderHighlightsAndHits() {
-      const hlLayer = document.getElementById('board-highlights');
-      const hlParts = [];
-
-      if (lastMove) {
-        const f = posToPct(lastMove.fromR, lastMove.fromC);
-        const t = posToPct(lastMove.toR, lastMove.toC);
-        hlParts.push(`<div class="last-move-marker" style="left:${f.x}%;top:${f.y}%;width:4.5%;height:4%;"></div>`);
-        hlParts.push(`<div class="last-move-marker" style="left:${t.x}%;top:${t.y}%;width:10.4%;height:9.4%;"></div>`);
-      }
-
-      ['red', 'black'].forEach(color => {
-        if (isInCheck(board, color)) {
-          const g = findGeneral(board, color);
-          if (g) {
-            const gp = posToPct(g.r, g.c);
-            hlParts.push(`<div class="check-halo" style="left:${gp.x}%;top:${gp.y}%;"></div>`);
-          }
-        }
+      stage.setMarkers({
+        moves: validMoves,
+        hint: hintMove,
+        lastMove,
+        checks: ['red', 'black'].filter(color => isInCheck(board, color)).map(color => findGeneral(board, color)).filter(Boolean),
+        selected: selectedPos ? board[selectedPos.r][selectedPos.c].id : null
       });
-      hlLayer.innerHTML = hlParts.join('');
+    }
 
-      const hitLayer = document.getElementById('board-hit-layer');
-      const moveMap = new Map();
-      validMoves.forEach(m => moveMap.set(`${m.r},${m.c}`, m));
+    // Colour a player panel. In 暗棋 the colour is unknown until the first flip.
+    function dressPanel(seat, color, name) {
+      const panel = document.getElementById(`panel-${seat}`);
+      const avatar = panel.querySelector('[data-avatar]');
+      avatar.textContent = color === 'red' ? '帥' : color === 'black' ? '將' : '?';
+      avatar.className = `w-12 h-12 rounded-full border-[3px] font-black flex items-center justify-center text-2xl shrink-0 ${
+        color === 'red' ? 'bg-red-100 border-red-700 text-red-800' : color === 'black' ? 'bg-sky-100 border-sky-700 text-sky-900' : 'bg-amber-100 border-amber-700 text-amber-900'}`;
+      panel.querySelector('[data-name]').textContent = name;
+      const active = !gameOver && turn === seat;
+      panel.classList.toggle('turn-active-red', active && color !== 'black');
+      panel.classList.toggle('turn-active-black', active && color === 'black');
+    }
 
-      const frag = document.createDocumentFragment();
-      for (let r = 0; r < 10; r++) {
-        for (let c = 0; c < 9; c++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'cell-btn';
-          const pos = posToPct(r, c);
-          btn.style.left = `${pos.x}%`;
-          btn.style.top = `${pos.y}%`;
-          btn.dataset.r = r;
-          btn.dataset.c = c;
-          btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}`);
+    function showMoveStory() {
+      document.getElementById('move-count').textContent = String(moveStory.length);
+      document.getElementById('move-history').innerHTML = moveStory.length === 0
+        ? '<div class="italic">No moves yet — let\'s play!</div>'
+        : moveStory.map((s, i) => `<div>#${i + 1} ${s}</div>`).reverse().join('');
+    }
 
-          const m = moveMap.get(`${r},${c}`);
-          if (m) {
-            const marker = document.createElement('span');
-            marker.className = m.capture ? 'capture-ring' : 'move-dot';
-            btn.appendChild(marker);
-          }
-
-          if (hintMove && ((hintMove.fromR === r && hintMove.fromC === c) || (hintMove.toR === r && hintMove.toC === c))) {
-            const h = document.createElement('span');
-            h.className = 'hint-ring';
-            btn.appendChild(h);
-          }
-
-          btn.addEventListener('click', () => onCellClick(r, c));
-          frag.appendChild(btn);
-        }
-      }
-      hitLayer.innerHTML = '';
-      hitLayer.appendChild(frag);
+    function finishGame(title, subtitle, winner) {
+      const gen = generation;
+      gameOver = true;
+      sfx.win();
+      if (winner) anim.cheer(board.flat().filter(p => p && !p.hidden && p.color === winner).map(p => p.id));
+      document.querySelectorAll('.victory-title').forEach(el => { el.textContent = title; });
+      document.getElementById('victory-subtitle').textContent = subtitle;
+      setCoach('🎉', 'Great Game!', title);
+      setTimeout(() => {
+        if (gen !== generation) return;
+        launchConfetti();
+        openModal('victory-modal');
+      }, 1400);
     }
 
     function updateStatusUI() {
-      const barRed = document.getElementById('player-bar-red');
-      const barBlack = document.getElementById('player-bar-black');
-      barRed.classList.toggle('turn-active-red', !gameOver && turn === 'red');
-      barBlack.classList.toggle('turn-active-black', !gameOver && turn === 'black');
-
-      document.getElementById('black-name').textContent = gameMode === 'ai' ? 'Panda Bot (Blue)' : 'Blue Team';
-      document.getElementById('red-name').textContent = gameMode === 'ai' ? 'Red Team (You)' : 'Red Team';
-
-      const redInCheck = isInCheck(board, 'red');
-      const blackInCheck = isInCheck(board, 'black');
-
-      if (gameOver) {
-        document.getElementById('red-status').textContent = 'Game finished';
-        document.getElementById('black-status').textContent = 'Game finished';
-      } else {
-        document.getElementById('red-status').textContent =
-          turn === 'red' ? (redInCheck ? '⚠️ In Check! Save the General!' : 'Your turn! Tap a piece') : 'Waiting...';
-        document.getElementById('black-status').textContent =
-          turn === 'black' ? (gameMode === 'ai' ? '🤔 Thinking...' : (blackInCheck ? '⚠️ In Check!' : "Blue's turn!")) : 'Waiting...';
-      }
+      if (gameType === 'banqi') return banqiGame.updateUI();
+      ['red', 'black'].forEach(color => {
+        dressPanel(color, color, color === 'red' ? '紅方 Red' : '藍方 Blue');
+        const panel = document.getElementById(`panel-${color}`);
+        panel.querySelector('[data-act="hint"]').disabled = gameOver || animating || turn !== color;
+      });
 
       // Captured piece mini-badges
       const renderTray = (list, elId, colorClass) => {
-        const el = document.getElementById(elId);
-        el.innerHTML = list.map(t => {
+        document.getElementById(elId).innerHTML = list.map(t => {
           const info = PIECE_INFO[t];
           return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 border ${colorClass} text-[11px] font-black shadow-sm" title="${info.name}">${t === 'G' ? '👑' : info.emoji}</span>`;
         }).join('');
@@ -1322,100 +789,69 @@
       renderTray(capturedByRed, 'captured-by-red', 'border-sky-700');
       renderTray(capturedByBlack, 'captured-by-black', 'border-red-700');
 
-      document.getElementById('move-count').textContent = String(moveStory.length);
-      document.getElementById('capture-count').textContent = `${capturedByRed.length + capturedByBlack.length} ⭐`;
-
-      const histEl = document.getElementById('move-history');
-      if (moveStory.length === 0) {
-        histEl.innerHTML = '<div class="italic">No moves yet — let\'s play!</div>';
-      } else {
-        histEl.innerHTML = moveStory.slice().reverse().slice(0, 12).map((s, idx) =>
-          `<div class="flex items-center justify-between gap-2 py-0.5 border-b border-[var(--border)]/50 last:border-0"><span>${s}</span><span class="opacity-60 tabular-nums">#${moveStory.length - idx}</span></div>`
-        ).join('');
-      }
-
-      document.getElementById('btn-undo').disabled = history.length === 0 || animating;
-      document.getElementById('mode-ai').className = `px-2.5 py-1 rounded-md transition cursor-pointer ${gameMode === 'ai' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:opacity-80'}`;
-      document.getElementById('mode-pvp').className = `px-2.5 py-1 rounded-md transition cursor-pointer ${gameMode === 'pvp' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:opacity-80'}`;
+      showMoveStory();
     }
 
+    // Tips go to whoever's turn it is; the other side just waits.
     function setCoach(avatar, title, tip) {
-      document.getElementById('coach-avatar').textContent = avatar;
-      document.getElementById('coach-title').textContent = title;
-      document.getElementById('coach-tip').textContent = tip;
+      const other = turn === 'red' ? 'black' : 'red';
+      document.getElementById(`title-${turn}`).textContent = `${avatar} ${title}`;
+      document.getElementById(`tip-${turn}`).textContent = tip;
+      document.getElementById(`title-${other}`).textContent = '⏳ 等一下 Waiting…';
+      document.getElementById(`tip-${other}`).textContent = '';
+    }
+
+    const turnTitle = color => (color === 'red' ? '換紅方 Red\'s turn!' : '換藍方 Blue\'s turn!');
+
+    // Look at the board from the side of whoever's turn it is.
+    // 暗棋 has one fixed angle: no seats to switch between.
+    const faceToFace = () => playStyle === 'face' && gameType !== 'banqi';
+
+    function applyView() {
+      document.body.classList.toggle('banqi', gameType === 'banqi');
+      if (gameType === 'banqi') {
+        document.body.classList.remove('face');
+        document.getElementById('app').classList.remove('flipped');
+        stage.setView({ viewer: 'red', opposite: false, top: false });
+        return;
+      }
+      const face = playStyle === 'face';
+      // Take turns keeps one fixed angle for both players; only face to face turns the board.
+      const viewer = face ? turn : 'red';
+      document.body.classList.toggle('face', face);
+      // Passing the tablet around, the current player's panel moves to the bottom.
+      document.getElementById('app').classList.toggle('flipped', !face && viewer === 'black');
+      ['face', 'turns'].forEach(s => {
+        document.getElementById(`mode-${s}`).style.cssText = s === playStyle ? 'background:#c2410c;color:#fff' : '';
+      });
+      stage.setView({ viewer, opposite: face, top: document.getElementById('toggle-top').checked });
     }
 
     // Visual FX Helpers
     function showToast(text) {
-      const el = document.getElementById('toast-banner');
-      el.textContent = text;
-      el.classList.remove('show');
-      void el.offsetWidth;
-      el.classList.add('show');
+      document.querySelectorAll('.toast-banner').forEach(el => {
+        el.textContent = text;
+        el.classList.remove('show');
+        void el.offsetWidth;
+        el.classList.add('show');
+      });
     }
 
-    function spawnBurst(r, c, label) {
+    // `by` is the side that struck, so the caption faces them.
+    function popText(r, c, label, by) {
       const fx = document.getElementById('board-fx-layer');
-      const pos = posToPct(r, c);
-      const colors = ['#facc15', '#ef4444', '#f97316', '#38bdf8', '#4ade80', '#ffffff'];
-
-      for (let i = 0; i < 12; i++) {
-        const dot = document.createElement('div');
-        dot.className = 'fx-particle';
-        const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
-        const dist = 28 + Math.random() * 38;
-        dot.style.left = `${pos.x}%`;
-        dot.style.top = `${pos.y}%`;
-        dot.style.background = colors[i % colors.length];
-        dot.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-        dot.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
-        fx.appendChild(dot);
-        setTimeout(() => dot.remove(), 750);
-      }
-
-      if (label) {
-        const pop = document.createElement('div');
-        pop.className = 'fx-pop';
-        pop.textContent = label;
-        pop.style.left = `${pos.x}%`;
-        pop.style.top = `${pos.y}%`;
-        fx.appendChild(pop);
-        setTimeout(() => pop.remove(), 1000);
-      }
-
-      const frame = document.getElementById('board-frame');
-      frame.classList.remove('board-shake');
-      void frame.offsetWidth;
-      frame.classList.add('board-shake');
-    }
-
-    function animateCannonShot(fromR, fromC, toR, toC, done) {
-      const fx = document.getElementById('board-fx-layer');
-      const start = posToPct(fromR, fromC);
-      const end = posToPct(toR, toC);
-      const ball = document.createElement('div');
-      ball.className = 'fx-cannon-ball';
-      ball.style.left = `${start.x}%`;
-      ball.style.top = `${start.y}%`;
-      fx.appendChild(ball);
-
-      const duration = 360;
-      const t0 = performance.now();
-      function frame(now) {
-        const p = Math.min(1, (now - t0) / duration);
-        const x = start.x + (end.x - start.x) * p;
-        const arc = Math.sin(p * Math.PI) * -9;
-        const y = start.y + (end.y - start.y) * p + arc;
-        ball.style.left = `${x}%`;
-        ball.style.top = `${y}%`;
-        if (p < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          ball.remove();
-          done();
-        }
-      }
-      requestAnimationFrame(frame);
+      const pos = stage.screenPct(stage.cellPos(r, c));
+      const holder = document.createElement('div');
+      holder.style.position = 'absolute';
+      holder.style.left = `${Math.min(78, Math.max(22, pos.x))}%`;
+      holder.style.top = `${Math.min(86, Math.max(14, pos.y))}%`;
+      if (faceToFace() && by === 'black') holder.className = 'upside-down';
+      const pop = document.createElement('div');
+      pop.className = 'fx-pop';
+      pop.textContent = label;
+      holder.appendChild(pop);
+      fx.appendChild(holder);
+      setTimeout(() => holder.remove(), 1350);
     }
 
     // Confetti Celebration
@@ -1470,8 +906,8 @@
     // 6. GAMEPLAY INTERACTIONS
     // =========================================================================
     function onCellClick(r, c) {
+      if (gameType === 'banqi') return banqiGame.onCell(r, c);
       if (gameOver || animating) return;
-      if (gameMode === 'ai' && turn === 'black') return;
 
       const clickedPiece = board[r][c];
       const chosenMove = validMoves.find(m => m.r === r && m.c === c);
@@ -1512,22 +948,16 @@
       const target = board[toR][toC];
       if (!piece) return;
 
-      // Save undo snapshot
-      history.push({
-        board: cloneBoard(board),
-        turn,
-        lastMove: lastMove ? { ...lastMove } : null,
-        moveStory: [...moveStory],
-        capturedByRed: [...capturedByRed],
-        capturedByBlack: [...capturedByBlack]
-      });
-
       hintMove = null;
       selectedPos = null;
       validMoves = [];
       animating = true;
+      renderHighlightsAndHits();
+      updateStatusUI();
 
+      const gen = generation;
       const finalizeMove = () => {
+        if (gen !== generation) return;
         if (target) {
           if (piece.color === 'red') capturedByRed.push(target.type);
           else capturedByBlack.push(target.type);
@@ -1543,21 +973,13 @@
         const capText = target ? ` captured ${PIECE_INFO[target.type].emoji}` : '';
         moveStory.push(`${piece.color === 'red' ? '🔴' : '🔵'} ${info.emoji} ${ch} ${info.short}${capText}`);
 
-        if (target) {
-          sfx.capture();
-          const pop = FUN_POPS[Math.floor(Math.random() * FUN_POPS.length)];
-          spawnBurst(toR, toC, pop);
-        } else if (piece.type === 'H') {
-          sfx.horse();
-        } else {
-          sfx.clack();
-        }
+        if (!target) sfx.clack();
 
         const nextTurn = turn === 'red' ? 'black' : 'red';
         turn = nextTurn;
         animating = false;
 
-        renderPieces(piece.id);
+        renderPieces();
         renderHighlightsAndHits();
 
         // Check for game end (checkmate / stalemate)
@@ -1565,86 +987,58 @@
         const enemyInCheck = isInCheck(board, nextTurn);
 
         if (nextMoves.length === 0) {
-          gameOver = true;
           const winner = nextTurn === 'red' ? 'black' : 'red';
-          sfx.win();
-          launchConfetti();
-          document.getElementById('victory-emoji').textContent = winner === 'red' ? '🏆' : (gameMode === 'ai' ? '🐼' : '🏆');
-          document.getElementById('victory-title').textContent =
-            winner === 'red' ? 'Hooray! Red Wins!' : (gameMode === 'ai' ? 'Panda Bot Wins!' : 'Hooray! Blue Wins!');
-          document.getElementById('victory-subtitle').textContent =
-            enemyInCheck ? 'Checkmate! What a brilliant game!' : 'No safe moves left — good game!';
-          setCoach('🎉', 'Great Game!', 'Tap Play Again to start a brand new adventure!');
-          document.getElementById('victory-modal').classList.remove('hidden');
-          document.getElementById('victory-modal').classList.add('flex');
+          finishGame(
+            winner === 'red' ? '紅方獲勝! Red Wins!' : '藍方獲勝! Blue Wins!',
+            enemyInCheck ? 'Checkmate! What a brilliant game!' : 'No safe moves left — good game!',
+            winner
+          );
         } else if (enemyInCheck) {
           sfx.check();
+          anim.alarm(board.flat().find(p => p && p.color === nextTurn && p.type === 'G').id);
           showToast('將軍! Check!');
-          setCoach('⚡', 'Check! (將軍!)', 'The General is in danger! Move the General, block the path, or capture the attacker.');
-        } else if (nextTurn === 'red') {
-          setCoach('🦊', 'Your turn!', 'Pick a Red piece or tap 💡 Hint if you want a friendly idea!');
-        } else if (gameMode === 'pvp') {
-          setCoach('🐼', "Blue's turn!", 'Pick a Blue piece to keep the adventure going!');
+          setCoach('⚡', '將軍! Check!', 'Your General is in danger! Move it, block the path, or capture the attacker.');
+        } else {
+          setCoach(nextTurn === 'red' ? '🦊' : '🐼', turnTitle(nextTurn), 'Tap a piece. 不知道怎麼走可以按提示 💡');
         }
 
         updateStatusUI();
-
-        if (!gameOver && gameMode === 'ai' && turn === 'black') {
-          aiTimer = setTimeout(() => {
-            const aiMove = pickBestMove('black', true);
-            if (aiMove && !gameOver) {
-              executeMove(aiMove.fromR, aiMove.fromC, aiMove.toR, aiMove.toC);
-            }
-          }, 680);
-        }
+        if (!gameOver) applyView();
       };
 
-      // Play flying cannon fireball before capture
-      if (piece.type === 'C' && target) {
-        sfx.cannon();
-        animateCannonShot(fromR, fromC, toR, toC, finalizeMove);
-      } else {
-        finalizeMove();
-      }
+      sfx.depart(piece.type);
+      anim.play({
+        id: piece.id,
+        victimId: target ? target.id : null,
+        from: { r: fromR, c: fromC },
+        to: { r: toR, c: toC },
+        onShot: () => sfx.cannon(),
+        onImpact: (name) => {
+          sfx.capture();
+          popText(toR, toC, name, piece.color);
+        }
+      }).then(finalizeMove);
     }
 
-    function undoMove() {
-      if (animating || history.length === 0) return;
-      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    function openModal(id, from) {
+      const modal = document.getElementById(id);
+      // Menus turn to face the player who opened them.
+      const card = modal.querySelector('.modal-card');
+      if (card && from) card.classList.toggle('upside-down', faceToFace() && from === 'black');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-      // In AI mode, undo both the AI's reply and the kid's move so it returns to Red's turn
-      const steps = (gameMode === 'ai' && turn === 'red' && history.length >= 2) ? 2 : 1;
-      let snap = null;
-      for (let i = 0; i < steps; i++) {
-        if (history.length > 0) snap = history.pop();
-      }
-      if (!snap) return;
-
-      board = snap.board;
-      turn = snap.turn;
-      lastMove = snap.lastMove;
-      moveStory = snap.moveStory;
-      capturedByRed = snap.capturedByRed;
-      capturedByBlack = snap.capturedByBlack;
-      selectedPos = null;
-      validMoves = [];
-      hintMove = null;
-      gameOver = false;
-
-      sfx.undo();
-      document.getElementById('victory-modal').classList.add('hidden');
-      document.getElementById('victory-modal').classList.remove('flex');
-      document.getElementById('board-piece-layer').innerHTML = '';
-      renderPieces();
-      renderHighlightsAndHits();
-      updateStatusUI();
-      setCoach('↩️', 'No problem!', 'We went back a step. Try a new clever move!');
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     function showHint() {
+      if (gameType === 'banqi') return banqiGame.hint();
       if (gameOver || animating) return;
-      if (gameMode === 'ai' && turn === 'black') return;
-      const move = pickBestMove(turn, false);
+      const move = pickBestMove(turn);
       if (!move) return;
       hintMove = move;
       selectedPos = { r: move.fromR, c: move.fromC };
@@ -1657,12 +1051,13 @@
     }
 
     function resetGame() {
-      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      generation++;
+      anim.cancel();
+      stage.clearSelection();
       board = createInitialSetup();
       turn = 'red';
       selectedPos = null;
       validMoves = [];
-      history = [];
       moveStory = [];
       capturedByRed = [];
       capturedByBlack = [];
@@ -1671,13 +1066,16 @@
       gameOver = false;
       animating = false;
 
-      document.getElementById('victory-modal').classList.add('hidden');
-      document.getElementById('victory-modal').classList.remove('flex');
-      document.getElementById('board-piece-layer').innerHTML = '';
-      renderPieces();
+      closeModal('victory-modal');
+      stage.setVariant(gameType);
+      document.getElementById('banqi-help').classList.toggle('hidden', gameType !== 'banqi');
+      document.getElementById('guide-list').classList.toggle('hidden', gameType === 'banqi');
+      if (gameType === 'banqi') return banqiGame.reset();
+      stage.rebuild(board);
       renderHighlightsAndHits();
       updateStatusUI();
-      setCoach('🦊', 'Tap any Red piece to start!', 'Green dots show safe steps. Red dashed rings mean you can capture a piece!');
+      setCoach('🦊', '紅方先走 Red starts!', 'Green dots show safe steps. Red dashed rings mean you can capture!');
+      applyView();
     }
 
     function populateGuide() {
@@ -1694,55 +1092,74 @@
     }
 
     // Wire up controls
-    document.getElementById('btn-undo').addEventListener('click', undoMove);
-    document.getElementById('btn-hint').addEventListener('click', showHint);
-    document.getElementById('btn-new').addEventListener('click', resetGame);
-    document.getElementById('btn-play-again').addEventListener('click', resetGame);
-    document.getElementById('btn-close-victory').addEventListener('click', () => {
-      document.getElementById('victory-modal').classList.add('hidden');
-      document.getElementById('victory-modal').classList.remove('flex');
-    });
+    function wireControls() {
+      const on = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
+      document.querySelectorAll('[data-act="hint"]').forEach(b => b.addEventListener('click', showHint));
+      let menuFrom = 'red';
+      document.querySelectorAll('[data-act="menu"]').forEach(b => b.addEventListener('click', () => {
+        menuFrom = b.dataset.color;
+        openModal('menu-modal', menuFrom);
+      }));
 
-    document.getElementById('mode-ai').addEventListener('click', () => {
-      gameMode = 'ai';
-      resetGame();
-    });
-    document.getElementById('mode-pvp').addEventListener('click', () => {
-      gameMode = 'pvp';
-      resetGame();
-    });
+      ['menu-modal', 'guide-modal'].forEach(id => on(id, 'click', e => {
+        if (e.target.id === id || e.target.closest('[data-close]')) closeModal(id);
+      }));
+      on('btn-guide', 'click', () => { closeModal('menu-modal'); openModal('guide-modal', menuFrom); });
+      document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => {
+        gameType = b.dataset.game;
+        closeModal('start-modal');
+        resetGame();
+      }));
+      on('btn-switch', 'click', () => { closeModal('menu-modal'); openModal('start-modal'); });
+      on('btn-new', 'click', () => { closeModal('menu-modal'); resetGame(); });
+      on('btn-play-again', 'click', resetGame);
+      on('btn-close-victory', 'click', () => closeModal('victory-modal'));
 
-    document.getElementById('toggle-labels').addEventListener('change', (e) => {
-      showLabels = e.target.checked;
-      const frame = document.getElementById('board-frame');
-      frame.classList.toggle('show-labels', showLabels);
-      frame.classList.toggle('hide-labels', !showLabels);
-    });
-
-    document.getElementById('toggle-sound').addEventListener('change', (e) => {
-      soundEnabled = e.target.checked;
-    });
-
-    const guideModal = document.getElementById('guide-modal');
-    document.getElementById('btn-guide').addEventListener('click', () => {
-      guideModal.classList.remove('hidden');
-      guideModal.classList.add('flex');
-    });
-    document.getElementById('btn-close-guide').addEventListener('click', () => {
-      guideModal.classList.add('hidden');
-      guideModal.classList.remove('flex');
-    });
-    guideModal.addEventListener('click', (e) => {
-      if (e.target === guideModal) {
-        guideModal.classList.add('hidden');
-        guideModal.classList.remove('flex');
-      }
-    });
+      ['face', 'turns'].forEach(style => on(`mode-${style}`, 'click', () => {
+        playStyle = style;
+        try { localStorage.setItem('playStyle', style); } catch { /* private mode */ }
+        closeModal('menu-modal');
+        if (!animating) applyView();
+      }));
+      on('toggle-top', 'change', applyView);
+      on('toggle-labels', 'change', e => stage.setLabels(e.target.checked));
+      on('toggle-sound', 'change', e => { soundEnabled = e.target.checked; });
+      on('btn-fullscreen', 'click', () => {
+        const el = document.documentElement;
+        if (document.fullscreenElement) document.exitFullscreen();
+        else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+        closeModal('menu-modal');
+      });
+      try { playStyle = localStorage.getItem('playStyle') === 'turns' ? 'turns' : 'face'; } catch { /* keep default */ }
+    }
 
     // Boot
-    drawBoardGrid();
-    populateGuide();
-    resetGame();
+    (() => {
+      try {
+        stage = createStage(THREE, gsap, {
+          container: document.getElementById('stage-3d'),
+          pieceInfo: PIECE_INFO,
+          onCell: onCellClick
+        });
+        anim = createAnimations(stage, gsap);
+        banqiGame = createBanqiGame();
+      } catch (err) {
+        console.error(err);
+        document.getElementById('stage-3d').innerHTML =
+          '<p class="p-6 text-center font-bold">Could not start the 3D board. Please use a browser with WebGL, then reload.</p>';
+        return;
+      }
+      wireControls();
+      populateGuide();
+      resetGame();
+      openModal('start-modal');
+    })();
+
+    // Offline: only possible when served over https (or localhost), not from a file.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline cache unavailable', err));
+      navigator.storage?.persist?.();
+    }
   </script>
 </body>
 </html>

@@ -1,0 +1,74 @@
+{
+  "js/animations.js": {
+    "mtime": 1798117245.5651617,
+    "seen": 1798117518.4664161,
+    "ast_hash": "29b850f8f9b12ccb0ffb5cd27e02f849",
+    "semantic_hash": ""
+  },
+  "js/scene3d.js": {
+    "mtime": 1798120174.7133496,
+    "seen": 1798120212.959643,
+    "ast_hash": "ddd682755bc1416ed9587dc1371447e8",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798280507.7856965,
+    "seen": 1798280572.957282,
+    "ast_hash": "7894ab60696129ab1668bc6d6478ec33",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1798280507.779966,
+    "seen": 1798280572.9572852,
+    "ast_hash": "00c2c8747087f9b87c4a8fca778b2cec",
+    "semantic_hash": ""
+  },
+  "js/models.js": {
+    "mtime": 1798106115.7916474,
+    "seen": 1798106155.7719018,
+    "ast_hash": "73b8c95cbc76fb319d232dab80b1bb3f",
+    "semantic_hash": ""
+  },
+  "sw.js": {
+    "mtime": 1798280916.5745163,
+    "seen": 1798290585.387634,
+    "ast_hash": "b0bd004a896da54965e7adf8752d21ed",
+    "semantic_hash": ""
+  },
+  "icons/icon-180.png": {
+    "mtime": 1798118093.641736,
+    "seen": 1798118139.631815,
+    "ast_hash": "47c6333241d849b83fec21ef1a59aaed",
+    "semantic_hash": ""
+  },
+  "icons/icon-192.png": {
+    "mtime": 1798118094.197518,
+    "seen": 1798118139.6318169,
+    "ast_hash": "465afc7dd3dd31da547613042d122a5a",
+    "semantic_hash": ""
+  },
+  "icons/icon-512.png": {
+    "mtime": 1798118094.4568791,
+    "seen": 1798118139.631819,
+    "ast_hash": "24f646e518f418354e8d27c35cde2ef9",
+    "semantic_hash": ""
+  },
+  "icons/icon.svg": {
+    "mtime": 1798118093.333238,
+    "seen": 1798118139.6318212,
+    "ast_hash": "aac72f0204eacf6711b8478c5f5b99a3",
+    "semantic_hash": ""
+  },
+  "js/banqi-rules.js": {
+    "mtime": 1798119742.9866922,
+    "seen": 1798119934.225996,
+    "ast_hash": "c79c5698deb864c659618df34b8e31f9",
+    "semantic_hash": ""
+  },
+  "js/banqi.js": {
+    "mtime": 1798119825.9060605,
+    "seen": 1798119934.2260008,
+    "ast_hash": "b945b51aebbe50644bd2932a2d3a27fd",
+    "semantic_hash": ""
+  }
+}
